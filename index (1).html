@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CATalyst — CAT Prep Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0efe8;
+    --muted: #8a8a9a;
+    --accent: #e8c547;
+    --accent2: #c8a830;
+    --green: #4ade80;
+    --red: #f87171;
+    --blue: #60a5fa;
+    --varc: #e8c547;
+    --dilr: #60a5fa;
+    --qa: #c084fc;
+    --font-display: 'DM Serif Display', serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 12px;
+    --radius-lg: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 15px; line-height: 1.6; min-height: 100vh; }
+  
+  /* ── UTILS ── */
+  .hidden { display: none !important; }
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: block; }
+  
+  /* ── NOISE TEXTURE ── */
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.4;
+  }
+  
+  /* ── SETUP / LOGIN ── */
+  #setup-screen { display: flex; align-items: center; justify-content: center; padding: 24px; position: relative; z-index: 1; }
+  .setup-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 40px; width: 100%; max-width: 440px; }
+  .setup-logo { font-family: var(--font-display); font-size: 32px; color: var(--accent); margin-bottom: 8px; letter-spacing: -0.5px; }
+  .setup-tagline { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+  .setup-tabs { display: flex; gap: 0; margin-bottom: 28px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .setup-tab { flex: 1; padding: 10px; text-align: center; font-size: 14px; font-weight: 500; cursor: pointer; color: var(--muted); background: transparent; border: none; transition: all 0.2s; }
+  .setup-tab.active { background: var(--accent); color: #000; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .field input, .field select, .field textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 11px 14px; color: var(--text); font-family: var(--font-body); font-size: 14px; outline: none; transition: border 0.2s; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field select option { background: #1e1e24; }
+  .btn-primary { width: 100%; background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 12px; font-family: var(--font-body); font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.2s, transform 0.1s; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: 8px; padding: 10px 18px; font-family: var(--font-body); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .error-msg { background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.3); border-radius: 8px; padding: 10px 14px; color: var(--red); font-size: 13px; margin-bottom: 14px; }
+  
+  /* ── ADMIN LAYOUT ── */
+  #admin-screen { display: none; position: relative; z-index: 1; }
+  #admin-screen.active { display: flex; min-height: 100vh; }
+  .admin-sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+  .sidebar-logo { font-family: var(--font-display); font-size: 22px; color: var(--accent); margin-bottom: 24px; padding: 0 8px; }
+  .sidebar-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 8px; margin-top: 16px; margin-bottom: 4px; }
+  .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 500; transition: all 0.15s; border: none; background: none; width: 100%; text-align: left; }
+  .sidebar-item:hover { background: var(--surface2); color: var(--text); }
+  .sidebar-item.active { background: rgba(232,197,71,0.12); color: var(--accent); }
+  .sidebar-icon { font-size: 16px; width: 20px; text-align: center; }
+  .admin-main { flex: 1; overflow-y: auto; }
+  .admin-panel { display: none; padding: 32px; max-width: 900px; }
+  .admin-panel.active { display: block; }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .panel-title { font-family: var(--font-display); font-size: 28px; color: var(--text); }
+  .panel-subtitle { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  
+  /* ── STATS GRID ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .stat-val { font-size: 28px; font-weight: 600; color: var(--text); font-family: var(--font-display); }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stat-accent { color: var(--accent); }
+  
+  /* ── QUESTION FORM ── */
+  .q-form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 20px; }
+  .q-form-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .section-pill { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .pill-varc { background: rgba(232,197,71,0.15); color: var(--varc); }
+  .pill-dilr { background: rgba(96,165,250,0.15); color: var(--dilr); }
+  .pill-qa { background: rgba(192,132,252,0.15); color: var(--qa); }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .opt-field { display: flex; gap: 8px; align-items: center; }
+  .opt-label-badge { width: 28px; height: 28px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .opt-field input { flex: 1; }
+  .correct-select { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .correct-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; transition: all 0.15s; font-family: var(--font-body); }
+  .correct-btn.selected { border-color: var(--green); background: rgba(74,222,128,0.12); color: var(--green); }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .field { flex: 1; }
+  
+  /* ── QUESTIONS TABLE ── */
+  .q-table { width: 100%; border-collapse: collapse; }
+  .q-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  .q-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+  .q-table tr:hover td { background: var(--surface2); }
+  .q-text-truncate { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .delete-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px 8px; border-radius: 6px; transition: all 0.15s; }
+  .delete-btn:hover { background: rgba(248,113,113,0.12); color: var(--red); }
+  .empty-state { text-align: center; padding: 48px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  
+  /* ── BATCHES / SHARE ── */
+  .batch-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+  .batch-code { font-family: monospace; font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: 3px; }
+  .copy-btn { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer; transition: all 0.15s; font-family: var(--font-body); }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  
+  /* ── STUDENT APP ── */
+  #student-screen { display: none; position: relative; z-index: 1; }
+  #student-screen.active { display: block; }
+  .student-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 10; }
+  .student-logo { font-family: var(--font-display); font-size: 22px; color: var(--accent); }
+  .user-badge { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: rgba(232,197,71,0.2); color: var(--accent); }
+  .student-body { max-width: 760px; margin: 0 auto; padding: 28px 24px; }
+  
+  /* ── SECTION CARDS ── */
+  .sections-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+  .sec-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 18px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+  .sec-card::before { content: ''; position: absolute; top: -20px; right: -20px; width: 80px; height: 80px; border-radius: 50%; opacity: 0.08; }
+  .sec-card.varc::before { background: var(--varc); }
+  .sec-card.dilr::before { background: var(--dilr); }
+  .sec-card.qa::before { background: var(--qa); }
+  .sec-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .sec-emoji { font-size: 24px; margin-bottom: 12px; }
+  .sec-name { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+  .sec-desc { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .sec-count { font-size: 12px; font-weight: 600; }
+  .sec-card.varc .sec-count { color: var(--varc); }
+  .sec-card.dilr .sec-count { color: var(--dilr); }
+  .sec-card.qa .sec-count { color: var(--qa); }
+  .sec-card.varc:hover { border-color: rgba(232,197,71,0.4); }
+  .sec-card.dilr:hover { border-color: rgba(96,165,250,0.4); }
+  .sec-card.qa:hover { border-color: rgba(192,132,252,0.4); }
+  
+  /* ── QUIZ VIEW ── */
+  .quiz-container { max-width: 700px; margin: 0 auto; padding: 28px 24px; }
+  .quiz-header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  .back-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--muted); cursor: pointer; transition: all 0.15s; font-family: var(--font-body); }
+  .back-btn:hover { border-color: var(--border2); color: var(--text); }
+  .quiz-title { font-family: var(--font-display); font-size: 22px; }
+  .quiz-meta { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .timer-pill { background: var(--surface2); border: 1px solid var(--border2); border-radius: 20px; padding: 6px 14px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
+  .timer-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: blink 1.2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .timer-pill.warn { border-color: rgba(248,186,71,0.4); color: #f8ba47; }
+  .timer-pill.warn .timer-dot { background: #f8ba47; }
+  .q-progress { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+  .q-dot { width: 28px; height: 6px; border-radius: 3px; background: var(--surface2); transition: background 0.3s; }
+  .q-dot.done { background: var(--green); }
+  .q-dot.current { background: var(--accent); }
+  
+  /* ── PASSAGE ── */
+  .passage-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px; margin-bottom: 18px; }
+  .passage-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .passage-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  .speed-display { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .speed-val { font-size: 18px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .passage-text { font-size: 14px; line-height: 1.85; color: var(--text); max-height: 220px; overflow-y: auto; padding-right: 4px; margin-bottom: 14px; }
+  .passage-text::-webkit-scrollbar { width: 4px; }
+  .passage-text::-webkit-scrollbar-track { background: transparent; }
+  .passage-text::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .reading-timer-bar { display: flex; align-items: center; justify-content: space-between; background: var(--surface2); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+  .reading-time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+  .speed-metrics { display: flex; gap: 20px; }
+  .speed-metric { text-align: right; }
+  .speed-metric .val { font-size: 16px; font-weight: 700; color: var(--accent); }
+  .speed-metric .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .start-reading-btn { width: 100%; background: var(--surface2); border: 1px solid var(--accent); border-radius: 8px; padding: 11px; color: var(--accent); font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .start-reading-btn:hover { background: rgba(232,197,71,0.1); }
+  .start-reading-btn.stop { border-color: var(--green); color: var(--green); }
+  .start-reading-btn.stop:hover { background: rgba(74,222,128,0.08); }
+  .speed-result { background: var(--surface2); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; display: flex; gap: 0; }
+  .speed-result-item { flex: 1; text-align: center; border-right: 1px solid var(--border); }
+  .speed-result-item:last-child { border-right: none; }
+  .speed-result-item .big { font-size: 22px; font-weight: 700; color: var(--accent); font-family: var(--font-display); }
+  .speed-result-item .sm { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .speed-benchmark { font-size: 12px; color: var(--muted); text-align: center; padding-top: 8px; border-top: 1px solid var(--border); margin-top: 8px; }
+  
+  /* ── QUESTION CARD ── */
+  .question-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px; margin-bottom: 16px; }
+  .q-number { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+  .q-body { font-size: 15px; line-height: 1.7; margin-bottom: 18px; color: var(--text); }
+  .options-list { display: flex; flex-direction: column; gap: 8px; }
+  .opt { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border2); border-radius: 10px; cursor: pointer; transition: all 0.15s; }
+  .opt:hover { border-color: var(--border2); background: var(--surface2); }
+  .opt.selected { border-color: var(--accent); background: rgba(232,197,71,0.08); }
+  .opt.correct { border-color: var(--green); background: rgba(74,222,128,0.08); }
+  .opt.wrong { border-color: var(--red); background: rgba(248,113,113,0.08); }
+  .opt-circle { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; transition: all 0.15s; }
+  .opt.selected .opt-circle { border-color: var(--accent); background: var(--accent); color: #000; }
+  .opt.correct .opt-circle { border-color: var(--green); background: var(--green); color: #000; }
+  .opt.wrong .opt-circle { border-color: var(--red); background: var(--red); color: #fff; }
+  .opt-text { font-size: 14px; }
+  .submit-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  .submit-q-btn { background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 10px 22px; font-family: var(--font-body); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .submit-q-btn:hover { background: var(--accent2); }
+  .submit-q-btn:disabled { opacity: 0.4; cursor: default; }
+  .next-btn { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: 8px; padding: 10px 20px; font-family: var(--font-body); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .next-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .feedback-bar { padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-bottom: 12px; }
+  .feedback-bar.correct { background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); color: var(--green); }
+  .feedback-bar.wrong { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--red); }
+  
+  /* ── LEADERBOARD ── */
+  .lb-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .lb-live { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .lb-live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: blink 1.2s infinite; }
+  .lb-section-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .lb-tab { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: var(--font-body); }
+  .lb-tab.active.varc { border-color: var(--varc); background: rgba(232,197,71,0.1); color: var(--varc); }
+  .lb-tab.active.dilr { border-color: var(--dilr); background: rgba(96,165,250,0.1); color: var(--dilr); }
+  .lb-tab.active.qa { border-color: var(--qa); background: rgba(192,132,252,0.1); color: var(--qa); }
+  .lb-tab.active.all { border-color: var(--text); background: rgba(255,255,255,0.06); color: var(--text); }
+  .lb-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 10px; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--border); transition: border-color 0.15s; }
+  .lb-row.me { border-color: rgba(232,197,71,0.35); background: rgba(232,197,71,0.05); }
+  .lb-rank { width: 28px; text-align: center; font-size: 15px; font-weight: 700; color: var(--muted); }
+  .lb-rank.r1 { color: #f8c247; }
+  .lb-rank.r2 { color: #b0b8c8; }
+  .lb-rank.r3 { color: #cd8040; }
+  .lb-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .lb-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .lb-score { font-size: 16px; font-weight: 700; }
+  .lb-details { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .lb-you-tag { font-size: 10px; background: rgba(232,197,71,0.15); color: var(--accent); padding: 2px 7px; border-radius: 10px; margin-left: 6px; font-weight: 600; }
+  
+  /* ── RESULT / SUMMARY ── */
+  .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px; text-align: center; margin-bottom: 20px; }
+  .result-emoji { font-size: 48px; margin-bottom: 12px; }
+  .result-score { font-family: var(--font-display); font-size: 52px; color: var(--accent); }
+  .result-label { font-size: 14px; color: var(--muted); margin-top: 4px; margin-bottom: 20px; }
+  .result-breakdown { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+  .result-item { text-align: center; }
+  .result-item .val { font-size: 20px; font-weight: 700; }
+  .result-item .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  
+  /* ── TOAST ── */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; padding: 12px 18px; font-size: 14px; z-index: 1000; transform: translateY(80px); opacity: 0; transition: all 0.3s; max-width: 300px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: rgba(74,222,128,0.4); color: var(--green); }
+  .toast.error { border-color: rgba(248,113,113,0.4); color: var(--red); }
+  
+  /* ── LOADING ── */
+  .loading { display: flex; align-items: center; justify-content: center; padding: 48px; color: var(--muted); gap: 10px; }
+  .spinner { width: 18px; height: 18px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  
+  @media (max-width: 640px) {
+    .sections-row { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .admin-sidebar { display: none; }
+    .options-grid { grid-template-columns: 1fr; }
+    .form-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     SETUP / LOGIN SCREEN
+══════════════════════════════════════════ -->
+<div id="setup-screen" class="screen active">
+  <div class="setup-card">
+    <div class="setup-logo">CATalyst</div>
+    <div class="setup-tagline">CAT prep platform for serious aspirants</div>
+
+    <!-- SUPABASE CONFIG (first time only) -->
+    <div id="config-section">
+      <div style="background:rgba(232,197,71,0.08);border:1px solid rgba(232,197,71,0.25);border-radius:10px;padding:14px;margin-bottom:20px;font-size:13px;line-height:1.6;color:var(--muted)">
+        <strong style="color:var(--accent)">First-time setup:</strong> Enter your Supabase project credentials. These are saved locally in your browser.
+        <br><a href="https://supabase.com" target="_blank" style="color:var(--accent)">Get free credentials at supabase.com →</a>
+      </div>
+      <div class="field">
+        <label>Supabase Project URL</label>
+        <input type="text" id="sb-url" placeholder="https://xxxx.supabase.co">
+      </div>
+      <div class="field">
+        <label>Supabase Anon Key</label>
+        <input type="text" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
+      </div>
+      <button class="btn-primary" onclick="saveConfig()" style="margin-bottom:16px">Save & Continue</button>
+      <div style="text-align:center;font-size:13px;color:var(--muted)">or <span style="color:var(--accent);cursor:pointer" onclick="useDemo()">use demo mode (no backend)</span></div>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="login-section" class="hidden">
+      <div class="setup-tabs">
+        <button class="setup-tab active" onclick="switchTab('login')">Sign in</button>
+        <button class="setup-tab" onclick="switchTab('signup')">Sign up</button>
+      </div>
+      <div id="auth-error" class="error-msg hidden"></div>
+      <div id="login-form">
+        <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com"></div>
+        <div class="field"><label>Password</label><input type="password" id="login-password" placeholder="••••••••"></div>
+        <div class="field" id="name-field" style="display:none"><label>Your Name</label><input type="text" id="login-name" placeholder="Arjun Sharma"></div>
+        <div class="field" id="role-field" style="display:none">
+          <label>Role</label>
+          <select id="login-role">
+            <option value="student">Student</option>
+            <option value="admin">Admin (Teacher)</option>
+          </select>
+        </div>
+        <div class="field" id="batch-field" style="display:none">
+          <label>Batch Code (from your teacher)</label>
+          <input type="text" id="login-batch" placeholder="e.g. CAT2025">
+        </div>
+        <div id="auth-loading" class="hidden" style="text-align:center;padding:10px;color:var(--muted);font-size:13px">Signing in...</div>
+        <button class="btn-primary" onclick="handleAuth()">Continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ADMIN SCREEN
+══════════════════════════════════════════ -->
+<div id="admin-screen" class="screen">
+  <div class="admin-sidebar">
+    <div class="sidebar-logo">CATalyst</div>
+    <div class="sidebar-label">Manage</div>
+    <button class="sidebar-item active" onclick="showPanel('dashboard')" data-panel="dashboard">
+      <span class="sidebar-icon">📊</span> Dashboard
+    </button>
+    <button class="sidebar-item" onclick="showPanel('add-q')" data-panel="add-q">
+      <span class="sidebar-icon">➕</span> Add Question
+    </button>
+    <button class="sidebar-item" onclick="showPanel('questions')" data-panel="questions">
+      <span class="sidebar-icon">📋</span> Questions
+    </button>
+    <button class="sidebar-item" onclick="showPanel('batches')" data-panel="batches">
+      <span class="sidebar-icon">👥</span> Batches
+    </button>
+    <button class="sidebar-item" onclick="showPanel('lb-admin')" data-panel="lb-admin">
+      <span class="sidebar-icon">🏆</span> Leaderboard
+    </button>
+    <div style="flex:1"></div>
+    <button class="sidebar-item" onclick="signOut()" style="margin-top:auto">
+      <span class="sidebar-icon">🚪</span> Sign out
+    </button>
+  </div>
+  <div class="admin-main">
+    <!-- Dashboard -->
+    <div id="panel-dashboard" class="admin-panel active">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Dashboard</div>
+          <div class="panel-subtitle">Overview of your CAT prep platform</div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-val stat-accent" id="stat-questions">—</div><div class="stat-label">Total questions</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-students">—</div><div class="stat-label">Students enrolled</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-attempts">—</div><div class="stat-label">Attempts today</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-batches">—</div><div class="stat-label">Active batches</div></div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:20px">
+        <div style="font-size:14px;font-weight:600;margin-bottom:14px">Questions by section</div>
+        <div id="section-bars"></div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px">
+        <div style="font-size:14px;font-weight:600;margin-bottom:14px">Recent activity</div>
+        <div id="recent-activity"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- Add Question -->
+    <div id="panel-add-q" class="admin-panel">
+      <div class="panel-header">
+        <div><div class="panel-title">Add Question</div><div class="panel-subtitle">Create questions for students</div></div>
+      </div>
+      <div class="q-form-card">
+        <div id="add-q-error" class="error-msg hidden"></div>
+        <div class="form-row">
+          <div class="field">
+            <label>Section</label>
+            <select id="q-section" onchange="handleSectionChange()">
+              <option value="VARC">VARC — Verbal & Reading</option>
+              <option value="DILR">DILR — Data & Reasoning</option>
+              <option value="QA">QA — Quantitative</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Difficulty</label>
+            <select id="q-difficulty">
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Passage (VARC only) -->
+        <div id="passage-field" class="field" style="display:none">
+          <label>Reading Passage (optional — for RC questions)</label>
+          <textarea id="q-passage" rows="5" placeholder="Paste the reading passage here. Leave blank for verbal ability questions."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Question</label>
+          <textarea id="q-text" rows="3" placeholder="Type your question here..."></textarea>
+        </div>
+
+        <div class="options-grid">
+          <div class="opt-field"><div class="opt-label-badge">A</div><input type="text" id="q-a" placeholder="Option A"></div>
+          <div class="opt-field"><div class="opt-label-badge">B</div><input type="text" id="q-b" placeholder="Option B"></div>
+          <div class="opt-field"><div class="opt-label-badge">C</div><input type="text" id="q-c" placeholder="Option C"></div>
+          <div class="opt-field"><div class="opt-label-badge">D</div><input type="text" id="q-d" placeholder="Option D"></div>
+        </div>
+
+        <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;font-weight:600">Correct answer</div>
+        <div class="correct-select" id="correct-select">
+          <button class="correct-btn" data-val="A" onclick="selectCorrect(this)">A</button>
+          <button class="correct-btn" data-val="B" onclick="selectCorrect(this)">B</button>
+          <button class="correct-btn" data-val="C" onclick="selectCorrect(this)">C</button>
+          <button class="correct-btn" data-val="D" onclick="selectCorrect(this)">D</button>
+        </div>
+
+        <div class="field">
+          <label>Explanation (optional)</label>
+          <textarea id="q-explanation" rows="2" placeholder="Explain why this is the correct answer..."></textarea>
+        </div>
+
+        <div class="field">
+          <label>Assign to batch (leave blank for all)</label>
+          <select id="q-batch"><option value="">All batches</option></select>
+        </div>
+
+        <button class="btn-primary" onclick="addQuestion()">Save Question</button>
+      </div>
+    </div>
+
+    <!-- Questions List -->
+    <div id="panel-questions" class="admin-panel">
+      <div class="panel-header">
+        <div><div class="panel-title">Questions</div><div class="panel-subtitle">All questions in your question bank</div></div>
+        <div style="display:flex;gap:8px">
+          <select id="filter-section" onchange="loadQuestions()" style="background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;font-family:var(--font-body)">
+            <option value="">All sections</option>
+            <option value="VARC">VARC</option>
+            <option value="DILR">DILR</option>
+            <option value="QA">QA</option>
+          </select>
+        </div>
+      </div>
+      <div id="questions-table-wrap" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden">
+        <div class="loading"><div class="spinner"></div> Loading questions...</div>
+      </div>
+    </div>
+
+    <!-- Batches -->
+    <div id="panel-batches" class="admin-panel">
+      <div class="panel-header">
+        <div><div class="panel-title">Batches</div><div class="panel-subtitle">Manage student groups and share codes</div></div>
+      </div>
+      <div class="q-form-card">
+        <div class="q-form-title">Create new batch</div>
+        <div class="form-row">
+          <div class="field"><label>Batch name</label><input type="text" id="batch-name" placeholder="e.g. CAT 2025 Morning Batch"></div>
+          <div class="field"><label>Batch code (students use this)</label><input type="text" id="batch-code-input" placeholder="e.g. CAT2025" style="text-transform:uppercase"></div>
+        </div>
+        <button class="btn-primary" style="width:auto;padding:10px 24px" onclick="createBatch()">Create Batch</button>
+      </div>
+      <div id="batches-list"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- Admin Leaderboard -->
+    <div id="panel-lb-admin" class="admin-panel">
+      <div class="panel-header">
+        <div><div class="panel-title">Leaderboard</div><div class="panel-subtitle">Student performance rankings</div></div>
+      </div>
+      <div class="lb-section-tabs">
+        <button class="lb-tab active all" onclick="adminLbTab('all',this)">Overall</button>
+        <button class="lb-tab" onclick="adminLbTab('VARC',this)">VARC</button>
+        <button class="lb-tab" onclick="adminLbTab('DILR',this)">DILR</button>
+        <button class="lb-tab" onclick="adminLbTab('QA',this)">QA</button>
+      </div>
+      <div id="admin-lb-list"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     STUDENT SCREEN
+══════════════════════════════════════════ -->
+<div id="student-screen" class="screen">
+  <!-- Home -->
+  <div id="student-home">
+    <div class="student-header">
+      <div class="student-logo">CATalyst</div>
+      <div class="user-badge">
+        <div id="student-avatar" class="avatar">AR</div>
+        <span id="student-name-display">Student</span>
+        <button class="btn-secondary" style="padding:6px 12px;font-size:12px" onclick="signOut()">Sign out</button>
+      </div>
+    </div>
+    <div class="student-body">
+      <div style="margin-bottom:24px">
+        <div style="font-family:var(--font-display);font-size:26px;margin-bottom:4px">Welcome back, <span id="student-greeting">friend</span> 👋</div>
+        <div style="font-size:14px;color:var(--muted)">Pick a section and start practising</div>
+      </div>
+
+      <div class="sections-row" id="sections-row">
+        <div class="sec-card varc" onclick="openSection('VARC')">
+          <div class="sec-emoji">📖</div>
+          <div class="sec-name">VARC</div>
+          <div class="sec-desc">Verbal & reading comprehension</div>
+          <div class="sec-count" id="count-VARC">Loading...</div>
+        </div>
+        <div class="sec-card dilr" onclick="openSection('DILR')">
+          <div class="sec-emoji">🧩</div>
+          <div class="sec-name">DILR</div>
+          <div class="sec-desc">Data interpretation & reasoning</div>
+          <div class="sec-count" id="count-DILR">Loading...</div>
+        </div>
+        <div class="sec-card qa" onclick="openSection('QA')">
+          <div class="sec-emoji">📐</div>
+          <div class="sec-name">QA</div>
+          <div class="sec-desc">Quantitative aptitude</div>
+          <div class="sec-count" id="count-QA">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Leaderboard preview -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="font-size:16px;font-weight:600">Live leaderboard</div>
+        <div class="lb-live"><div class="dot"></div> Live</div>
+      </div>
+      <div class="lb-section-tabs">
+        <button class="lb-tab active all" onclick="studentLbTab('all',this)">Overall</button>
+        <button class="lb-tab" onclick="studentLbTab('VARC',this)">VARC</button>
+        <button class="lb-tab" onclick="studentLbTab('DILR',this)">DILR</button>
+        <button class="lb-tab" onclick="studentLbTab('QA',this)">QA</button>
+      </div>
+      <div id="student-lb-list"><div class="loading"><div class="spinner"></div> Loading leaderboard...</div></div>
+    </div>
+  </div>
+
+  <!-- Quiz View -->
+  <div id="quiz-view" class="hidden">
+    <div class="quiz-container">
+      <div class="quiz-header">
+        <button class="back-btn" onclick="exitQuiz()">← Back</button>
+        <div class="quiz-title" id="quiz-section-title">VARC</div>
+        <div class="quiz-meta">
+          <div class="timer-pill" id="quiz-timer-pill">
+            <div class="timer-dot"></div>
+            <span id="quiz-timer">00:00</span>
+          </div>
+        </div>
+      </div>
+      <div class="q-progress" id="q-progress"></div>
+      <div id="quiz-content"></div>
+    </div>
+  </div>
+
+  <!-- Result View -->
+  <div id="result-view" class="hidden">
+    <div class="quiz-container">
+      <div class="result-card">
+        <div class="result-emoji" id="result-emoji">🎯</div>
+        <div class="result-score" id="result-score">0</div>
+        <div class="result-label" id="result-label">points earned</div>
+        <div class="result-breakdown">
+          <div class="result-item"><div class="val green" id="res-correct">0</div><div class="lbl">Correct</div></div>
+          <div class="result-item"><div class="val red" id="res-wrong">0</div><div class="lbl">Wrong</div></div>
+          <div class="result-item"><div class="val" id="res-skipped">0</div><div class="lbl">Skipped</div></div>
+          <div class="result-item"><div class="val" id="res-time">—</div><div class="lbl">Time taken</div></div>
+        </div>
+      </div>
+      <div id="varc-speed-result"></div>
+      <div style="display:flex;gap:10px">
+        <button class="btn-primary" style="flex:1" onclick="goHome()">Back to home</button>
+        <button class="btn-secondary" style="flex:1" onclick="viewLeaderboard()">View leaderboard</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// CONFIG & STATE
+// ══════════════════════════════════════════
+let sbClient = null;
+let currentUser = null;
+let currentProfile = null;
+let demoMode = false;
+let lbSubscription = null;
+
+// Quiz state
+let quizQuestions = [];
+let quizIndex = 0;
+let quizSection = '';
+let quizTimer = null;
+let quizSeconds = 0;
+let quizAnswers = [];
+let readingTimer = null;
+let readingSeconds = 0;
+let readingActive = false;
+let readingDone = false;
+let currentPassage = '';
+let currentPassageWords = 0;
+let correctAnswer = '';
+let selectedAnswer = '';
+let submitted = false;
+let lbSection = 'all';
+let adminLbSection = 'all';
+
+// Demo data
+const DEMO_QUESTIONS = [
+  { id: 1, section: 'VARC', question: 'India\'s economic transformation began with which year\'s liberalisation reforms?', options: ['1985', '1991', '1995', '2001'], correct: 'B', difficulty: 'Easy', passage: 'India\'s economic transformation over the past three decades has been nothing short of remarkable. Beginning with the liberalisation reforms of 1991, the country shifted from a heavily regulated economy to one that embraced market forces. Cities like Bengaluru and Hyderabad emerged as global technology hubs. However rural India, home to 65% of the population, has seen slower improvement in living standards.', explanation: 'The 1991 reforms are a landmark event in India\'s economic history.' },
+  { id: 2, section: 'VARC', question: 'Choose the word most similar in meaning to "EBULLIENT".', options: ['Gloomy', 'Enthusiastic', 'Cautious', 'Reserved'], correct: 'B', difficulty: 'Medium', passage: '', explanation: 'Ebullient means cheerful and full of energy.' },
+  { id: 3, section: 'DILR', question: 'A company\'s sales in 4 quarters were ₹120L, ₹95L, ₹130L, ₹160L. What is the average quarterly sales?', options: ['₹120L', '₹126.25L', '₹130L', '₹115L'], correct: 'B', difficulty: 'Easy', passage: '', explanation: '(120+95+130+160)/4 = 505/4 = 126.25' },
+  { id: 4, section: 'DILR', question: 'In a group of 5 friends, A is taller than B, C is shorter than D, and D is shorter than A. Who is the tallest?', options: ['A', 'B', 'C', 'D'], correct: 'A', difficulty: 'Easy', passage: '', explanation: 'A > D > C and A > B, so A is the tallest.' },
+  { id: 5, section: 'QA', question: 'A train travels from A to B at 60 km/h and returns at 40 km/h. What is the average speed for the entire journey?', options: ['50 km/h', '48 km/h', '45 km/h', '52 km/h'], correct: 'B', difficulty: 'Medium', passage: '', explanation: 'Average speed = 2×60×40/(60+40) = 4800/100 = 48 km/h' },
+  { id: 6, section: 'QA', question: 'If 5x + 3 = 28, what is the value of x?', options: ['4', '5', '6', '7'], correct: 'B', difficulty: 'Easy', passage: '', explanation: '5x = 25, x = 5' },
+];
+const DEMO_SCORES = [
+  { name: 'Arjun S', varc: 16, dilr: 12, qa: 14, total: 42 },
+  { name: 'Priya K', varc: 18, dilr: 10, qa: 10, total: 38 },
+  { name: 'Rohan M', varc: 12, dilr: 13, qa: 10, total: 35 },
+  { name: 'Sneha R', varc: 14, dilr: 8, qa: 10, total: 32 },
+  { name: 'Karan V', varc: 10, dilr: 12, qa: 8, total: 30 },
+];
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  const savedUrl = localStorage.getItem('sb_url');
+  const savedKey = localStorage.getItem('sb_key');
+  if (savedUrl && savedKey) {
+    initSupabase(savedUrl, savedKey);
+    document.getElementById('config-section').classList.add('hidden');
+    document.getElementById('login-section').classList.remove('hidden');
+  }
+});
+
+function initSupabase(url, key) {
+  try {
+    // unpkg UMD build exposes createClient directly on window.supabase
+    const sb = window.supabase;
+    if (!sb || !sb.createClient) throw new Error('Supabase library not loaded yet');
+    sbClient = sb.createClient(url, key);
+    return true;
+  } catch(e) {
+    console.error('Supabase init error:', e);
+    showToast('Could not connect: ' + e.message, 'error');
+    return false;
+  }
+}
+
+function saveConfig() {
+  const url = document.getElementById('sb-url').value.trim();
+  const key = document.getElementById('sb-key').value.trim();
+  if (!url || !key) { showToast('Please enter both URL and key', 'error'); return; }
+  // Wait for Supabase library to be ready
+  if (!window.supabase || !window.supabase.createClient) {
+    showToast('Still loading libraries, please wait 2 seconds and try again...', 'error');
+    return;
+  }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  if (initSupabase(url, key)) {
+    document.getElementById('config-section').classList.add('hidden');
+    document.getElementById('login-section').classList.remove('hidden');
+    showToast('Connected to Supabase!', 'success');
+  } else { showToast('Could not connect. Check your URL and key.', 'error'); }
+}
+
+function useDemo() {
+  demoMode = true;
+  currentUser = { id: 'demo-user', email: 'demo@cat.com' };
+  currentProfile = { name: 'Demo Student', role: 'student', batch_code: 'DEMO' };
+  document.getElementById('config-section').classList.add('hidden');
+  document.getElementById('login-section').classList.remove('hidden');
+  showToast('Demo mode — no backend needed', 'success');
+  setTimeout(() => launchStudentApp(), 500);
+}
+
+// ══════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════
+let authMode = 'login';
+function switchTab(mode) {
+  authMode = mode;
+  document.querySelectorAll('.setup-tab').forEach((t,i) => t.classList.toggle('active', (i===0 && mode==='login') || (i===1 && mode==='signup')));
+  document.getElementById('name-field').style.display = mode === 'signup' ? 'block' : 'none';
+  document.getElementById('role-field').style.display = mode === 'signup' ? 'block' : 'none';
+  document.getElementById('batch-field').style.display = mode === 'signup' ? 'block' : 'none';
+}
+
+async function handleAuth() {
+  if (demoMode) { launchStudentApp(); return; }
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.classList.add('hidden');
+  document.getElementById('auth-loading').classList.remove('hidden');
+
+  try {
+    if (authMode === 'login') {
+      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      currentUser = data.user;
+      await loadProfile();
+    } else {
+      const name = document.getElementById('login-name').value.trim();
+      const role = document.getElementById('login-role').value;
+      const batch = document.getElementById('login-batch').value.trim().toUpperCase();
+      if (!name) throw new Error('Please enter your name');
+      const { data, error } = await sbClient.auth.signUp({ email, password });
+      if (error) throw error;
+      currentUser = data.user;
+      // Create profile
+      await sbClient.from('profiles').insert({ id: currentUser.id, name, role, batch_code: batch || null });
+      await loadProfile();
+    }
+  } catch(e) {
+    document.getElementById('auth-loading').classList.add('hidden');
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  }
+}
+
+async function loadProfile() {
+  if (demoMode) return;
+  const { data } = await sbClient.from('profiles').select('*').eq('id', currentUser.id).single();
+  currentProfile = data;
+  document.getElementById('auth-loading').classList.add('hidden');
+  if (!currentProfile) {
+    showToast('Profile not found. Please sign up.', 'error');
+    return;
+  }
+  if (currentProfile.role === 'admin') launchAdminApp();
+  else launchStudentApp();
+}
+
+async function signOut() {
+  if (!demoMode && sbClient) await sbClient.auth.signOut();
+  currentUser = null; currentProfile = null;
+  showScreen('setup-screen');
+  document.getElementById('config-section').classList.add('hidden');
+  document.getElementById('login-section').classList.remove('hidden');
+}
+
+// ══════════════════════════════════════════
+// ADMIN APP
+// ══════════════════════════════════════════
+async function launchAdminApp() {
+  showScreen('admin-screen');
+  loadDashboard();
+  loadBatchesIntoSelect();
+}
+
+function showPanel(id) {
+  document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelector(`[data-panel="${id}"]`).classList.add('active');
+  if (id === 'questions') loadQuestions();
+  if (id === 'batches') loadBatches();
+  if (id === 'lb-admin') loadAdminLeaderboard();
+}
+
+async function loadDashboard() {
+  if (demoMode) {
+    document.getElementById('stat-questions').textContent = DEMO_QUESTIONS.length;
+    document.getElementById('stat-students').textContent = DEMO_SCORES.length;
+    document.getElementById('stat-attempts').textContent = 12;
+    document.getElementById('stat-batches').textContent = 1;
+    renderSectionBars({ VARC: 2, DILR: 2, QA: 2 });
+    document.getElementById('recent-activity').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px">Demo mode — no real data</div>';
+    return;
+  }
+  const { data: qs } = await sbClient.from('questions').select('section');
+  const counts = { VARC: 0, DILR: 0, QA: 0 };
+  qs?.forEach(q => counts[q.section]++);
+  document.getElementById('stat-questions').textContent = qs?.length || 0;
+  renderSectionBars(counts);
+  const { count: stuCount } = await sbClient.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student');
+  document.getElementById('stat-students').textContent = stuCount || 0;
+  const today = new Date().toISOString().split('T')[0];
+  const { count: attCount } = await sbClient.from('attempts').select('*', { count: 'exact', head: true }).gte('created_at', today);
+  document.getElementById('stat-attempts').textContent = attCount || 0;
+  const { count: bCount } = await sbClient.from('batches').select('*', { count: 'exact', head: true }).eq('admin_id', currentUser.id);
+  document.getElementById('stat-batches').textContent = bCount || 0;
+  const { data: recent } = await sbClient.from('attempts').select('profiles(name), section, score, created_at').order('created_at', { ascending: false }).limit(5);
+  const actHtml = recent?.map(a => `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${a.profiles?.name || 'Unknown'} — ${a.section}</span><span style="color:var(--accent)">${a.score} pts</span></div>`).join('') || '<div style="color:var(--muted)">No activity yet</div>';
+  document.getElementById('recent-activity').innerHTML = actHtml;
+}
+
+function renderSectionBars(counts) {
+  const max = Math.max(...Object.values(counts), 1);
+  const colors = { VARC: 'var(--varc)', DILR: 'var(--dilr)', QA: 'var(--qa)' };
+  document.getElementById('section-bars').innerHTML = Object.entries(counts).map(([sec, cnt]) => `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+      <div style="width:40px;font-size:13px;color:var(--muted)">${sec}</div>
+      <div style="flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden">
+        <div style="height:100%;width:${(cnt/max)*100}%;background:${colors[sec]};border-radius:4px;transition:width 0.4s"></div>
+      </div>
+      <div style="width:20px;font-size:13px;font-weight:600">${cnt}</div>
+    </div>`).join('');
+}
+
+let selectedCorrect = '';
+function selectCorrect(btn) {
+  document.querySelectorAll('.correct-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCorrect = btn.dataset.val;
+}
+function handleSectionChange() {
+  const sec = document.getElementById('q-section').value;
+  document.getElementById('passage-field').style.display = sec === 'VARC' ? 'block' : 'none';
+}
+
+async function addQuestion() {
+  const section = document.getElementById('q-section').value;
+  const question = document.getElementById('q-text').value.trim();
+  const optA = document.getElementById('q-a').value.trim();
+  const optB = document.getElementById('q-b').value.trim();
+  const optC = document.getElementById('q-c').value.trim();
+  const optD = document.getElementById('q-d').value.trim();
+  const difficulty = document.getElementById('q-difficulty').value;
+  const explanation = document.getElementById('q-explanation').value.trim();
+  const passage = document.getElementById('q-passage').value.trim();
+  const batch = document.getElementById('q-batch').value;
+  const errEl = document.getElementById('add-q-error');
+
+  if (!question || !optA || !optB || !optC || !optD || !selectedCorrect) {
+    errEl.textContent = 'Please fill all fields and select the correct answer.';
+    errEl.classList.remove('hidden'); return;
+  }
+  errEl.classList.add('hidden');
+
+  if (demoMode) {
+    showToast('Question added! (demo)', 'success');
+    ['q-text','q-a','q-b','q-c','q-d','q-explanation','q-passage'].forEach(id => document.getElementById(id).value = '');
+    selectedCorrect = '';
+    document.querySelectorAll('.correct-btn').forEach(b => b.classList.remove('selected'));
+    return;
+  }
+
+  const { error } = await sbClient.from('questions').insert({
+    section, question, option_a: optA, option_b: optB, option_c: optC, option_d: optD,
+    correct_answer: selectedCorrect, difficulty, explanation, passage: passage || null,
+    batch_code: batch || null, admin_id: currentUser.id
+  });
+  if (error) { errEl.textContent = error.message; errEl.classList.remove('hidden'); return; }
+  showToast('Question added successfully!', 'success');
+  ['q-text','q-a','q-b','q-c','q-d','q-explanation','q-passage'].forEach(id => document.getElementById(id).value = '');
+  selectedCorrect = '';
+  document.querySelectorAll('.correct-btn').forEach(b => b.classList.remove('selected'));
+}
+
+async function loadQuestions() {
+  const filter = document.getElementById('filter-section').value;
+  const wrap = document.getElementById('questions-table-wrap');
+  wrap.innerHTML = '<div class="loading"><div class="spinner"></div> Loading...</div>';
+
+  let qs = demoMode ? DEMO_QUESTIONS : null;
+  if (!demoMode) {
+    let query = sbClient.from('questions').select('*').order('created_at', { ascending: false });
+    if (filter) query = query.eq('section', filter);
+    const { data } = await query;
+    qs = data || [];
+  } else if (filter) qs = DEMO_QUESTIONS.filter(q => q.section === filter);
+
+  if (!qs?.length) { wrap.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div>No questions yet. Add some!</div></div>'; return; }
+
+  const colors = { VARC: 'pill-varc', DILR: 'pill-dilr', QA: 'pill-qa' };
+  wrap.innerHTML = `<table class="q-table">
+    <thead><tr><th>Section</th><th>Question</th><th>Difficulty</th><th>Correct</th><th></th></tr></thead>
+    <tbody>${qs.map(q => `<tr>
+      <td><span class="section-pill ${colors[q.section]}">${q.section}</span></td>
+      <td><div class="q-text-truncate">${q.question || q.question}</div></td>
+      <td style="color:var(--muted);font-size:13px">${q.difficulty}</td>
+      <td style="font-weight:700;color:var(--green)">${q.correct_answer || q.correct}</td>
+      <td><button class="delete-btn" onclick="deleteQuestion('${q.id}')">✕</button></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+async function deleteQuestion(id) {
+  if (!confirm('Delete this question?')) return;
+  if (demoMode) { showToast('Deleted (demo)', 'success'); return; }
+  await sbClient.from('questions').delete().eq('id', id);
+  loadQuestions();
+  showToast('Question deleted', 'success');
+}
+
+async function createBatch() {
+  const name = document.getElementById('batch-name').value.trim();
+  const code = document.getElementById('batch-code-input').value.trim().toUpperCase();
+  if (!name || !code) { showToast('Enter batch name and code', 'error'); return; }
+  if (demoMode) { showToast('Batch created (demo)', 'success'); return; }
+  const { error } = await sbClient.from('batches').insert({ name, code, admin_id: currentUser.id });
+  if (error) { showToast(error.message, 'error'); return; }
+  showToast('Batch created!', 'success');
+  loadBatches();
+  loadBatchesIntoSelect();
+}
+
+async function loadBatches() {
+  const wrap = document.getElementById('batches-list');
+  if (demoMode) {
+    wrap.innerHTML = `<div class="batch-card">
+      <div><div style="font-size:14px;font-weight:600">Demo Batch</div><div style="font-size:12px;color:var(--muted);margin-top:2px">0 students enrolled</div></div>
+      <div class="batch-code">DEMO</div>
+      <button class="copy-btn" onclick="copyCode('DEMO')">Copy code</button>
+    </div>`;
+    return;
+  }
+  const { data } = await sbClient.from('batches').select('*').eq('admin_id', currentUser.id);
+  if (!data?.length) { wrap.innerHTML = '<div class="empty-state"><div class="empty-icon">👥</div><div>No batches yet</div></div>'; return; }
+  wrap.innerHTML = data.map(b => `<div class="batch-card">
+    <div><div style="font-size:14px;font-weight:600">${b.name}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">Code: ${b.code}</div></div>
+    <div class="batch-code">${b.code}</div>
+    <button class="copy-btn" onclick="copyCode('${b.code}')">Copy code</button>
+  </div>`).join('');
+}
+
+async function loadBatchesIntoSelect() {
+  if (demoMode) return;
+  const { data } = await sbClient.from('batches').select('*').eq('admin_id', currentUser.id);
+  const sel = document.getElementById('q-batch');
+  sel.innerHTML = '<option value="">All batches</option>' + (data?.map(b => `<option value="${b.code}">${b.name}</option>`).join('') || '');
+}
+
+async function loadAdminLeaderboard() {
+  renderLeaderboard('admin-lb-list', adminLbSection);
+}
+
+function adminLbTab(sec, btn) {
+  document.querySelectorAll('#panel-lb-admin .lb-tab').forEach(t => t.classList.remove('active','all','varc','dilr','qa'));
+  btn.classList.add('active', sec.toLowerCase() === 'all' ? 'all' : sec.toLowerCase());
+  adminLbSection = sec;
+  loadAdminLeaderboard();
+}
+
+// ══════════════════════════════════════════
+// STUDENT APP
+// ══════════════════════════════════════════
+async function launchStudentApp() {
+  showScreen('student-screen');
+  const name = currentProfile?.name || 'Student';
+  document.getElementById('student-name-display').textContent = name;
+  document.getElementById('student-greeting').textContent = name.split(' ')[0];
+  const initials = name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('student-avatar').textContent = initials;
+  loadSectionCounts();
+  loadStudentLeaderboard();
+  subscribeLeaderboard();
+}
+
+async function loadSectionCounts() {
+  const sections = ['VARC', 'DILR', 'QA'];
+  if (demoMode) {
+    sections.forEach(s => {
+      const cnt = DEMO_QUESTIONS.filter(q => q.section === s).length;
+      document.getElementById('count-' + s).textContent = cnt + ' question' + (cnt !== 1 ? 's' : '') + ' available';
+    });
+    return;
+  }
+  for (const s of sections) {
+    let query = sbClient.from('questions').select('*', { count: 'exact', head: true }).eq('section', s);
+    const batch = currentProfile?.batch_code;
+    if (batch) query = query.or(`batch_code.eq.${batch},batch_code.is.null`);
+    const { count } = await query;
+    document.getElementById('count-' + s).textContent = (count || 0) + ' questions available';
+  }
+}
+
+async function openSection(section) {
+  quizSection = section;
+  quizIndex = 0;
+  quizAnswers = [];
+  quizSeconds = 0;
+  readingDone = false;
+  readingSeconds = 0;
+  readingActive = false;
+
+  let questions = [];
+  if (demoMode) {
+    questions = DEMO_QUESTIONS.filter(q => q.section === section);
+  } else {
+    let query = sbClient.from('questions').select('*').eq('section', section);
+    const batch = currentProfile?.batch_code;
+    if (batch) query = query.or(`batch_code.eq.${batch},batch_code.is.null`);
+    const { data } = await query;
+    questions = data || [];
+  }
+
+  if (!questions.length) { showToast('No questions in this section yet!', 'error'); return; }
+  quizQuestions = questions.sort(() => Math.random() - 0.5);
+
+  document.getElementById('student-home').classList.add('hidden');
+  document.getElementById('quiz-view').classList.remove('hidden');
+  document.getElementById('result-view').classList.add('hidden');
+  document.getElementById('quiz-section-title').textContent = section;
+
+  renderProgress();
+  renderQuestion();
+  startQuizTimer();
+}
+
+function startQuizTimer() {
+  clearInterval(quizTimer);
+  quizSeconds = 0;
+  quizTimer = setInterval(() => {
+    quizSeconds++;
+    const m = Math.floor(quizSeconds/60).toString().padStart(2,'0');
+    const s = (quizSeconds%60).toString().padStart(2,'0');
+    document.getElementById('quiz-timer').textContent = m + ':' + s;
+    const pill = document.getElementById('quiz-timer-pill');
+    pill.classList.toggle('warn', quizSeconds > 1200);
+  }, 1000);
+}
+
+function renderProgress() {
+  const dots = quizQuestions.map((_, i) => {
+    let cls = 'q-dot';
+    if (i < quizIndex) cls += ' done';
+    else if (i === quizIndex) cls += ' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+  document.getElementById('q-progress').innerHTML = dots;
+}
+
+function renderQuestion() {
+  const q = quizQuestions[quizIndex];
+  if (!q) return;
+  submitted = false;
+  selectedAnswer = '';
+  correctAnswer = q.correct_answer || q.correct;
+  const opts = [
+    { label: 'A', text: q.option_a || q.options?.[0] },
+    { label: 'B', text: q.option_b || q.options?.[1] },
+    { label: 'C', text: q.option_c || q.options?.[2] },
+    { label: 'D', text: q.option_d || q.options?.[3] },
+  ];
+
+  let passageHtml = '';
+  const hasPassage = q.passage && q.passage.trim();
+  if (quizSection === 'VARC' && hasPassage && !readingDone) {
+    currentPassage = q.passage;
+    currentPassageWords = currentPassage.trim().split(/\s+/).length;
+    passageHtml = `
+    <div class="passage-card">
+      <div class="passage-header">
+        <div class="passage-label">Reading passage</div>
+        <div class="speed-display">
+          <div class="speed-val" id="wpm-live">—</div>
+          <div style="font-size:11px;color:var(--muted);margin-left:2px">wpm</div>
+        </div>
+      </div>
+      <div class="passage-text">${currentPassage}</div>
+      <div class="reading-timer-bar">
+        <div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:2px">Reading time</div>
+          <div class="reading-time" id="reading-time-display">00:00</div>
+        </div>
+        <div class="speed-metrics">
+          <div class="speed-metric"><div class="val" id="wpm-metric">—</div><div class="lbl">Words/min</div></div>
+        </div>
+      </div>
+      <button class="start-reading-btn" id="reading-btn" onclick="toggleReading()">▶ Start reading timer</button>
+    </div>`;
+  } else if (quizSection === 'VARC' && hasPassage && readingDone) {
+    const wpm = readingSeconds > 0 ? Math.round((currentPassageWords / readingSeconds) * 60) : 0;
+    let grade = 'Slow'; let gradeColor = 'var(--red)';
+    if (wpm >= 300) { grade = 'Excellent'; gradeColor = 'var(--green)'; }
+    else if (wpm >= 250) { grade = 'Good'; gradeColor = 'var(--accent)'; }
+    else if (wpm >= 200) { grade = 'Average'; gradeColor = '#60a5fa'; }
+    passageHtml = `
+    <div class="speed-result">
+      <div class="speed-result-item"><div class="big">${wpm}</div><div class="sm">Words/min</div></div>
+      <div class="speed-result-item"><div class="big">${Math.floor(readingSeconds/60)}:${(readingSeconds%60).toString().padStart(2,'0')}</div><div class="sm">Reading time</div></div>
+      <div class="speed-result-item"><div class="big" style="color:${gradeColor}">${grade}</div><div class="sm">Speed level</div></div>
+    </div>
+    <div class="speed-benchmark">CAT benchmark: 200–250 wpm avg · Aim for 300+ for edge</div>`;
+  }
+
+  const qHtml = `
+  ${passageHtml}
+  <div class="question-card">
+    <div class="q-number">Question ${quizIndex + 1} of ${quizQuestions.length} · ${q.difficulty || 'Medium'}</div>
+    <div class="q-body">${q.question}</div>
+    <div class="options-list" id="options-list">
+      ${opts.map(o => `<div class="opt" onclick="selectOption(this,'${o.label}')" data-opt="${o.label}">
+        <div class="opt-circle">${o.label}</div>
+        <div class="opt-text">${o.text}</div>
+      </div>`).join('')}
+    </div>
+    <div id="feedback-bar"></div>
+    <div class="submit-row">
+      <button class="submit-q-btn" id="submit-btn" onclick="submitAnswer()" disabled>Submit</button>
+    </div>
+  </div>`;
+
+  document.getElementById('quiz-content').innerHTML = qHtml;
+
+  // If passage and reading not done, disable options until reading done
+  if (quizSection === 'VARC' && hasPassage && !readingDone) {
+    document.querySelectorAll('.opt').forEach(o => o.style.pointerEvents = 'none');
+    document.getElementById('submit-btn').disabled = true;
+  }
+}
+
+function toggleReading() {
+  if (!readingActive) {
+    readingActive = true;
+    const btn = document.getElementById('reading-btn');
+    btn.textContent = '⏹ Done reading';
+    btn.classList.add('stop');
+    readingTimer = setInterval(() => {
+      readingSeconds++;
+      const m = Math.floor(readingSeconds/60).toString().padStart(2,'0');
+      const s = (readingSeconds%60).toString().padStart(2,'0');
+      const el = document.getElementById('reading-time-display');
+      if (el) el.textContent = m + ':' + s;
+      if (readingSeconds > 0) {
+        const wpm = Math.round((currentPassageWords / readingSeconds) * 60);
+        const wEl = document.getElementById('wpm-live');
+        const mEl = document.getElementById('wpm-metric');
+        if (wEl) wEl.textContent = wpm;
+        if (mEl) mEl.textContent = wpm;
+      }
+    }, 1000);
+  } else {
+    clearInterval(readingTimer);
+    readingActive = false;
+    readingDone = true;
+    renderQuestion(); // re-render to show speed summary and unlock options
+  }
+}
+
+function selectOption(el, opt) {
+  if (submitted) return;
+  document.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedAnswer = opt;
+  document.getElementById('submit-btn').disabled = false;
+}
+
+async function submitAnswer() {
+  if (!selectedAnswer || submitted) return;
+  submitted = true;
+  const isCorrect = selectedAnswer === correctAnswer;
+  quizAnswers.push({ q: quizQuestions[quizIndex], answer: selectedAnswer, correct: isCorrect });
+
+  document.querySelectorAll('.opt').forEach(o => {
+    o.style.pointerEvents = 'none';
+    if (o.dataset.opt === correctAnswer) o.classList.add('correct');
+    else if (o.dataset.opt === selectedAnswer && !isCorrect) o.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('feedback-bar');
+  const explanation = quizQuestions[quizIndex].explanation || '';
+  fb.className = 'feedback-bar ' + (isCorrect ? 'correct' : 'wrong');
+  fb.textContent = isCorrect ? '✓ Correct!' + (explanation ? ' ' + explanation : '') : `✗ Incorrect. Correct answer: ${correctAnswer}. ${explanation}`;
+
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('submit-btn').textContent = 'Submitted';
+
+  const submitRow = document.getElementById('submit-btn').closest('.submit-row');
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'next-btn';
+  nextBtn.textContent = quizIndex < quizQuestions.length - 1 ? 'Next →' : 'Finish →';
+  nextBtn.onclick = nextQuestion;
+  submitRow.appendChild(nextBtn);
+}
+
+async function nextQuestion() {
+  quizIndex++;
+  if (quizIndex >= quizQuestions.length) {
+    await finishQuiz();
+  } else {
+    renderProgress();
+    renderQuestion();
+  }
+}
+
+async function finishQuiz() {
+  clearInterval(quizTimer);
+  const correct = quizAnswers.filter(a => a.correct).length;
+  const wrong = quizAnswers.filter(a => !a.correct).length;
+  const skipped = quizQuestions.length - quizAnswers.length;
+  const score = Math.max(0, correct * 3 - wrong); // CAT scoring
+  const minutes = Math.floor(quizSeconds / 60);
+  const seconds = quizSeconds % 60;
+
+  // Save to Supabase
+  if (!demoMode && sbClient && currentUser) {
+    const wpm = (readingDone && readingSeconds > 0) ? Math.round((currentPassageWords / readingSeconds) * 60) : null;
+    await sbClient.from('attempts').insert({
+      user_id: currentUser.id, section: quizSection, score, correct, wrong, skipped,
+      time_seconds: quizSeconds, reading_wpm: wpm
+    });
+    // Update leaderboard
+    await updateLeaderboard(score);
+  }
+
+  document.getElementById('quiz-view').classList.add('hidden');
+  document.getElementById('result-view').classList.remove('hidden');
+
+  const emoji = score >= correct * 2.5 ? '🎯' : score > 0 ? '📚' : '💪';
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-score').textContent = score;
+  document.getElementById('result-label').textContent = `points earned · ${quizSection}`;
+  document.getElementById('res-correct').textContent = correct;
+  document.getElementById('res-wrong').textContent = wrong;
+  document.getElementById('res-skipped').textContent = skipped;
+  document.getElementById('res-time').textContent = `${minutes}m ${seconds}s`;
+
+  if (readingDone && quizSection === 'VARC') {
+    const wpm = readingSeconds > 0 ? Math.round((currentPassageWords / readingSeconds) * 60) : 0;
+    let grade = 'Slow'; let gc = 'var(--red)';
+    if (wpm >= 300) { grade = 'Excellent ⚡'; gc = 'var(--green)'; }
+    else if (wpm >= 250) { grade = 'Good 👍'; gc = 'var(--accent)'; }
+    else if (wpm >= 200) { grade = 'Average'; gc = '#60a5fa'; }
+    document.getElementById('varc-speed-result').innerHTML = `
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;text-align:center">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em">Reading speed</div>
+        <div style="font-size:32px;font-weight:700;color:${gc};font-family:var(--font-display)">${wpm} <span style="font-size:16px">wpm</span></div>
+        <div style="color:var(--muted);font-size:13px;margin-top:4px">${grade}</div>
+      </div>`;
+  } else {
+    document.getElementById('varc-speed-result').innerHTML = '';
+  }
+}
+
+async function updateLeaderboard(score) {
+  if (demoMode || !sbClient) return;
+  const { data: existing } = await sbClient.from('leaderboard').select('*').eq('user_id', currentUser.id).single();
+  if (existing) {
+    const updates = { updated_at: new Date().toISOString() };
+    updates[quizSection.toLowerCase() + '_score'] = (existing[quizSection.toLowerCase() + '_score'] || 0) + score;
+    updates.total_score = (existing.total_score || 0) + score;
+    await sbClient.from('leaderboard').update(updates).eq('user_id', currentUser.id);
+  } else {
+    const row = { user_id: currentUser.id, name: currentProfile.name, total_score: score };
+    row[quizSection.toLowerCase() + '_score'] = score;
+    await sbClient.from('leaderboard').insert(row);
+  }
+}
+
+function exitQuiz() {
+  clearInterval(quizTimer);
+  clearInterval(readingTimer);
+  readingActive = false;
+  goHome();
+}
+
+function goHome() {
+  document.getElementById('student-home').classList.remove('hidden');
+  document.getElementById('quiz-view').classList.add('hidden');
+  document.getElementById('result-view').classList.add('hidden');
+  loadStudentLeaderboard();
+}
+
+function viewLeaderboard() {
+  goHome();
+  setTimeout(() => document.getElementById('student-lb-list').scrollIntoView({ behavior: 'smooth' }), 100);
+}
+
+// ══════════════════════════════════════════
+// LEADERBOARD
+// ══════════════════════════════════════════
+async function loadStudentLeaderboard() {
+  renderLeaderboard('student-lb-list', lbSection, true);
+}
+
+function studentLbTab(sec, btn) {
+  document.querySelectorAll('#student-home .lb-tab').forEach(t => t.classList.remove('active','all','varc','dilr','qa'));
+  btn.classList.add('active', sec.toLowerCase() === 'all' ? 'all' : sec.toLowerCase());
+  lbSection = sec;
+  loadStudentLeaderboard();
+}
+
+async function renderLeaderboard(containerId, section, highlightMe = false) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  let rows = [];
+  if (demoMode) {
+    rows = DEMO_SCORES.map(s => ({
+      name: s.name, total_score: s.total, varc_score: s.varc, dilr_score: s.dilr, qa_score: s.qa,
+      user_id: s.name === 'Arjun S' && highlightMe ? (currentUser?.id || 'me') : null
+    }));
+  } else {
+    const { data } = await sbClient.from('leaderboard').select('*').order('total_score', { ascending: false }).limit(20);
+    rows = data || [];
+  }
+
+  const field = section === 'all' ? 'total_score' : section.toLowerCase() + '_score';
+  rows.sort((a, b) => (b[field] || 0) - (a[field] || 0));
+
+  if (!rows.length) { container.innerHTML = '<div class="empty-state"><div class="empty-icon">🏆</div><div style="color:var(--muted);font-size:14px">No scores yet — be the first!</div></div>'; return; }
+
+  const avatarColors = ['#EAF3DE','#E6F1FB','#EEEDFE','#FAECE7','#FAEEDA','#FBEAF0','#E1F5EE'];
+  const textColors = ['#3B6D11','#185FA5','#534AB7','#993C1D','#854F0B','#993556','#0F6E56'];
+
+  container.innerHTML = rows.map((r, i) => {
+    const isMe = highlightMe && r.user_id === currentUser?.id;
+    const rankClass = i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : '';
+    const rankSymbol = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+    const ci = i % avatarColors.length;
+    const initials = r.name?.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2) || '??';
+    const score = r[field] || 0;
+    return `<div class="lb-row ${isMe ? 'me' : ''}">
+      <div class="lb-rank ${rankClass}">${rankSymbol}</div>
+      <div class="lb-avatar" style="background:${avatarColors[ci]};color:${textColors[ci]}">${initials}</div>
+      <div style="flex:1">
+        <div class="lb-name">${r.name}${isMe ? '<span class="lb-you-tag">you</span>' : ''}</div>
+      </div>
+      <div class="lb-score" style="color:${i===0?'var(--accent)':i===1?'#b0b8c8':i===2?'#cd8040':'var(--text)'}">${score} <span style="font-size:12px;font-weight:400;color:var(--muted)">pts</span></div>
+    </div>`;
+  }).join('');
+}
+
+function subscribeLeaderboard() {
+  if (demoMode || !sbClient) return;
+  if (lbSubscription) sbClient.removeChannel(lbSubscription);
+  lbSubscription = sbClient.channel('leaderboard-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard' }, () => {
+      loadStudentLeaderboard();
+    }).subscribe();
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function copyCode(code) {
+  navigator.clipboard.writeText(code).then(() => showToast('Code copied: ' + code, 'success'));
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</body>
+</html>
